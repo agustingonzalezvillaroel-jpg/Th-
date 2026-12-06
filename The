@@ -1,0 +1,170 @@
+--[[ Nexora Lua ]]
+-- Script: Auto Farm & Steal for Delta Android
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
+
+local LocalPlayer = Players.LocalPlayer
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
+
+-- Variables de Estado
+getgenv().AutoFarm = false
+getgenv().AutoSteal = false
+local FarmSpeed = 16
+
+-- GUI Principal (Diseno movil para Delta)
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "NexoraAutoFarm"
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ResetOnSpawn = false
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 220, 0, 200)
+MainFrame.Position = UDim2.new(0.5, -110, 0.4, -100)
+MainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 8)
+UICorner.Parent = MainFrame
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.BackgroundTransparency = 1
+Title.Text = "Nexora - Farm & Steal"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 14
+Title.Font = Enum.Font.SourceSansBold
+Title.Parent = MainFrame
+
+-- Boton Auto Farm
+local FarmBtn = Instance.new("TextButton")
+FarmBtn.Size = UDim2.new(0.9, 0, 0, 40)
+FarmBtn.Position = UDim2.new(0.05, 0, 0, 45)
+FarmBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+FarmBtn.Text = "Auto Farm: OFF"
+FarmBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+FarmBtn.TextSize = 13
+FarmBtn.Font = Enum.Font.SourceSans
+FarmBtn.Parent = MainFrame
+Instance.new("UICorner", FarmBtn).CornerRadius = UDim.new(0, 6)
+
+-- Boton Auto Steal
+local StealBtn = Instance.new("TextButton")
+StealBtn.Size = UDim2.new(0.9, 0, 0, 40)
+StealBtn.Position = UDim2.new(0.05, 0, 0, 95)
+StealBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+StealBtn.Text = "Auto Steal: OFF"
+StealBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+StealBtn.TextSize = 13
+StealBtn.Font = Enum.Font.SourceSans
+StealBtn.Parent = MainFrame
+Instance.new("UICorner", StealBtn).CornerRadius = UDim.new(0, 6)
+
+-- Boton Cerrar
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0.9, 0, 0, 30)
+CloseBtn.Position = UDim2.new(0.05, 0, 0, 145)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(150, 40, 40)
+CloseBtn.Text = "Cerrar / Cleanup"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.TextSize = 12
+CloseBtn.Font = Enum.Font.SourceSansBold
+CloseBtn.Parent = MainFrame
+Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 6)
+
+-- Centro seguro (Posicion inicial para volver)
+local CenterPosition = Vector3.new(0, 5, 0)
+
+-- Funcion para encontrar objetos validos (Mascotas/Items genericos)
+local function GetTarget()
+    for _, obj in ipairs(Workspace:GetChildren()) do
+        if obj:IsA("Model") and (obj:FindFirstChild("HumanoidRootPart") or obj.PrimaryPart) then
+            if obj ~= Character and not Players:GetPlayerFromCharacter(obj) then
+                return obj.PrimaryPart or obj:FindFirstChild("HumanoidRootPart")
+            end
+        end
+    end
+    return nil
+end
+
+-- Logica Auto Farm (Teletransporte a objetivo y regreso al centro)
+task.spawn(function()
+    while true do
+        if getgetgenv and getgenv().AutoFarm then
+            local targetPart = GetTarget()
+            if targetPart and HumanoidRootPart then
+                -- Guardar centro actual si es necesario
+                local currentPos = HumanoidRootPart.Position
+                
+                -- Teleport a la mascota/item
+                HumanoidRootPart.CFrame = targetPart.CFrame + Vector3.new(0, 3, 0)
+                task.wait(0.3)
+                
+                -- Regresar al centro
+                HumanoidRootPart.CFrame = CFrame.new(CenterPosition)
+                task.wait(1)
+            end
+        end
+        task.wait(0.5)
+    end
+end)
+
+-- Logica Auto Steal (Busca interacciones cercanas o zonas de robo)
+task.spawn(function()
+    while true do
+        if getgenv().AutoSteal then
+            for _, player in ipairs(Players:GetPlayers()) do
+                if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                    local targetRoot = player.Character.HumanoidRootPart
+                    if (HumanoidRootPart.Position - targetRoot.Position).Magnitude < 15 then
+                        -- Simular interaccion de robo si existe prompt
+                        for _, desc in ipairs(player.Character:GetDescendants()) do
+                            if desc:IsA("ProximityPrompt") then
+                                fireproximityprompt(desc)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        task.wait(0.2)
+    end
+end)
+
+-- Control de Botones
+FarmBtn.MouseButton1Click:Connect(function()
+    getgenv().AutoFarm = not getgenv().AutoFarm
+    if getgenv().AutoFarm then
+        FarmBtn.Text = "Auto Farm: ON"
+        FarmBtn.BackgroundColor3 = Color3.fromRGB(40, 150, 40)
+        CenterPosition = HumanoidRootPart.Position -- Fija el centro donde activa
+    else
+        FarmBtn.Text = "Auto Farm: OFF"
+        FarmBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    end
+end)
+
+StealBtn.MouseButton1Click:Connect(function()
+    getgenv().AutoSteal = not getgenv().AutoSteal
+    if getgenv().AutoSteal then
+        StealBtn.Text = "Auto Steal: ON"
+        StealBtn.BackgroundColor3 = Color3.fromRGB(40, 150, 40)
+    else
+        StealBtn.Text = "Auto Steal: OFF"
+        StealBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    end
+end)
+
+-- Limpieza total al cerrar
+CloseBtn.MouseButton1Click:Connect(function()
+    getgenv().AutoFarm = false
+    getgenv().AutoSteal = false
+    ScreenGui:Destroy()
+end)
